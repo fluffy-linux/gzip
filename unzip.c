@@ -168,7 +168,6 @@ int
 unzip (int in, int out)
 {
     off_t orig_bytes_out = bytes_out;
-    int n;                  /* Number of bytes in buf.  */
     uch buf[EXTHDR];        /* extended local header */
     int err = OK;
 
@@ -207,6 +206,9 @@ unzip (int in, int out)
     /* Uncompressed data CRC and length.  */
     ulg crc = getcrc ();
     off_t len = bytes_out - orig_bytes_out;
+
+    /* Number of bytes in buf.  */
+    int n;
 
     if (ext_header)
       {
