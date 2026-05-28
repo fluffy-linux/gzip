@@ -246,8 +246,6 @@ unlzw (int in, int out)
 
             /* And put them out in forward order */
             {
-                int i;
-
                 if (outpos+(i = (de_stack-stackp)) >= OUTBUFSIZ) {
                     do {
                         if (i > OUTBUFSIZ-outpos) i = OUTBUFSIZ-outpos;
