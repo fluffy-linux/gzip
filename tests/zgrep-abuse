@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # Show how zgrep applied to a crafted file name may overwrite
 # a selected file with chosen content.  Fixed in gzip-1.12.
 

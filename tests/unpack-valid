@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # Test end-of-block check in unpack code
 
 # Copyright 2017-2025 Free Software Foundation, Inc.

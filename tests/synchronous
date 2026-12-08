@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # Check that --synchronous works.
 
 # Copyright 2025 Free Software Foundation, Inc.

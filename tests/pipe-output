@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # Check behavior of output to pipes
 
 # Copyright 2023-2025 Free Software Foundation, Inc.

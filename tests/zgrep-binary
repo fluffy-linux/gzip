@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # 'zgrep PATTERN FILE' would output "(standard input): binary file matches"
 # without mentioning FILE.  Fixed in gzip-1.12.
 

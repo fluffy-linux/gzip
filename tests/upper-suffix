@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # Ensure an upper-case user-specified suffix works as expected.
 # This test would have failed in gzip-1.18
 

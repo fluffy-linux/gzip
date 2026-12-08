@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # Ensure that reference compressed files are still decompressible, and
 # that their corresponding inputs still compress to precisely the same bytes.
 # For a "normal" compression program, one must not require that the encoded

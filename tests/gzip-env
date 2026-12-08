@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # Test the GZIP environment variable.
 
 # Copyright 2015-2025 Free Software Foundation, Inc.

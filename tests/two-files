@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 # Ensure that gzip can compress more than one file.
 
 # Copyright 2020-2025 Free Software Foundation, Inc.
