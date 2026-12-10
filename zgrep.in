@@ -145,8 +145,8 @@ while test $# -ne 0; do
       if command -v mktemp >/dev/null 2>&1; then
         pattmp=$(mktemp "${TMPDIR}zgrepXXXXXXXXX") || exit 2
       else
-        set -C
         pattmp=${TMPDIR}zgrep$$
+        (umask 77; set -C; > "$pattmp") || { pattmp=; exit 2; }
       fi
       eval "cat --$optarg" >"$pattmp" || exit 2
       optarg=' "$pattmp"'
