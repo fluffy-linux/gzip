@@ -91,7 +91,6 @@
 /ialloc.c
 /ialloc.h
 /idx.h
-/ignore-value.h
 /intprops-internal.h
 /intprops.h
 /inttypes.h

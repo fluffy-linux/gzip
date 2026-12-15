@@ -64,7 +64,6 @@ static char const license_msg[] =
 
 #include <dirname.h>
 #include <filename.h>
-#include <ignore-value.h>
 #include <intprops.h>
 #include <stat-time.h>
 #include <stdopen.h>
@@ -341,7 +340,7 @@ static void shorten_name (char *name);
 static int get_method (int in, bool first);
 static void do_list (int method);
 static int  check_ofname (int atfd);
-static void copy_stat (struct stat *ifstat);
+static int copy_stat (struct stat *ifstat);
 static void install_signal_handlers (void);
 static void remove_output_file (bool);
 static void abort_gzip_signal (int);
@@ -1045,7 +1044,8 @@ treat_file (int parentfd, char *iname)
 
     if (!to_stdout)
       {
-        copy_stat (&istat);
+        if (copy_stat (&istat) < 0)
+          write_error ();
 
         int sfd = parentfd < 0 ? syncdfd : parentfd;
 
@@ -1928,24 +1928,36 @@ check_ofname (int atfd)
    or group.  */
 #if ! (HAVE_FCHOWN || HAVE_CHOWN)
 /* The types uid_t and gid_t do not exist on mingw, so don't assume them.  */
-# define do_chown(fd, name, uid, gid) ((void) 0)
+# define do_chown(fd, name, uid, gid) 0
 #else
-static void
+static int
 do_chown (int fd, char const *name, uid_t uid, gid_t gid)
 {
 # if HAVE_FCHOWN
-  ignore_value (fchown (fd, uid, gid));
+  return fchown (fd, uid, gid);
 # else
-  ignore_value (chown (name, uid, gid));
+  return chown (name, uid, gid);
 # endif
 }
 #endif
 
+/* Is ERR related to a write failure?  On some file systems, a write
+   error may be reported in a later syscall that is seemingly
+   unrelated to the write.  This can happen, for example, in a FUSE
+   file system with Linux kernels 6.16 through at least 7.3.  */
+static bool
+is_write_errno (int err)
+{
+  return err == EIO || err == ENOSPC || err == EDQUOT;
+}
+
 /* ========================================================================
  * Copy modes, times, ownership from input file to output file.
+ * Return 0 if successful, -1 (setting errno) on serious error.
+ * Possibly issue info or warning messages.
  * IN assertion: to_stdout is false.
  */
-static void
+static int
 copy_stat (struct stat *ifstat)
 {
     mode_t mode = ifstat->st_mode & S_IRWXUGO;
@@ -1968,6 +1980,8 @@ copy_stat (struct stat *ifstat)
           fprintf (stderr, "%s: timestamp restored\n", quotef (ofname));
         }
       }
+    else if (is_write_errno (errno))
+      return -1;
     else
       WARN ((stderr, "%s: %s: %s\n", program_name, quotef (ofname),
              strerror (errno)));
@@ -1979,7 +1993,9 @@ copy_stat (struct stat *ifstat)
        Security depends on permissions not containing the setuid or
        setgid bits.  */
 
-    do_chown (ofd, ofname, -1, ifstat->st_gid);
+    if (do_chown (ofd, ofname, -1, ifstat->st_gid) < 0
+        && is_write_errno (errno))
+      return -1;
 
 #if HAVE_FCHMOD
     r = fchmod (ofd, mode);
@@ -1987,10 +2003,15 @@ copy_stat (struct stat *ifstat)
     r = chmod (ofname, mode);
 #endif
     if (r != 0)
-      WARN ((stderr, "%s: %s: %s\n", program_name, quotef (ofname),
-             strerror (errno)));
+      {
+        if (is_write_errno (errno))
+          return -1;
+        WARN ((stderr, "%s: %s: %s\n", program_name, quotef (ofname),
+               strerror (errno)));
+      }
 
-    do_chown (ofd, ofname, ifstat->st_uid, -1);
+    r = do_chown (ofd, ofname, ifstat->st_uid, -1);
+    return r < 0 && is_write_errno (errno) ? -1 : 0;
 }
 
 #if ! NO_DIR
