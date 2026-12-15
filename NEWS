@@ -14,6 +14,18 @@ GNU gzip NEWS                                    -*- outline -*-
   This fixes a problem with FUSE in Linux kernel 6.16 and later.
   [bug present since the beginning]
 
+  gzip no longer removes the input file if an in-place decompression
+  fails due to invalid or corrupted input.
+  [bug introduced in gzip 1.3.13]
+
+  gzip -k no longer removes a completed output file if a signal
+  arrives while later files are processed.
+  [bug introduced in gzip 1.6]
+
+  gzip no longer removes a completed output file if a signal arrives
+  just after closing the file.
+  [bug introduced in gzip 1.12]
+
 ** Platforms no longer supported
 
   Code has been removed that existed only for 16-bit MS-DOS platforms
