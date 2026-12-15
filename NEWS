@@ -8,6 +8,12 @@ GNU gzip NEWS                                    -*- outline -*-
   after decompressing some other file.
   [bug present since the beginning]
 
+  gzip no longer deletes the input file if there is a serious error
+  when changing the ownership, mode, or timestamps on the output file.
+  A serious error is one suggesting that an earlier write failed.
+  This fixes a problem with FUSE in Linux kernel 6.16 and later.
+  [bug present since the beginning]
+
 ** Platforms no longer supported
 
   Code has been removed that existed only for 16-bit MS-DOS platforms
