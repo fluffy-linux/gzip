@@ -64,6 +64,13 @@ static int ext_header = 0; /* set if extended local header */
 static ulg orig_crc;       /* CRC from gzip trailer or zip local header */
 static ulg orig_len;       /* uncompressed length from trailer or header */
 
+/* Clear ZIP state before parsing a new input.  */
+void
+unzip_reset (void)
+{
+  ext_header = pkzip = 0;
+}
+
 /* Check zip file and advance inptr to the start of the compressed data.
    Return a null pointer on success, a diagnostic string otherwise.  */
 static char const *
@@ -134,6 +141,7 @@ bad_zipfile (void)
 int
 check_zipfile (int in)
 {
+    unzip_reset ();
     ifd = in;
     char const *bad = bad_zipfile ();
 

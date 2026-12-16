@@ -1572,6 +1572,8 @@ get_method (int in, bool first)
             return -1;
         }
         work = unzip;
+        if (first)
+          unzip_reset ();
         flags  = (uch)get_byte();
 
         if ((flags & ENCRYPTED) != 0) {
