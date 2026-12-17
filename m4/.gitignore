@@ -43,6 +43,7 @@
 /getdtablesize.m4
 /getopt.m4
 /getprogname.m4
+/getrandom.m4
 /gettext_h.m4
 /gettime.m4
 /gettimeofday.m4
@@ -52,6 +53,7 @@
 /gnulib-tool.m4
 /include_next.m4
 /init-package-version.m4
+/__inline.m4
 /inttypes.m4
 /largefile.m4
 /lib-ignore.m4
@@ -107,10 +109,12 @@
 /strerror.m4
 /string_h.m4
 /sys_cdefs_h.m4
+/sys_random_h.m4
 /sys_socket_h.m4
 /sys_stat_h.m4
 /sys_time_h.m4
 /sys_types_h.m4
+/tempname.m4
 /time_h.m4
 /time.m4
 /timespec.m4

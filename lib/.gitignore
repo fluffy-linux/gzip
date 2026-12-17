@@ -17,6 +17,7 @@
 /c-ctype.c
 /c-ctype.h
 /calloc.c
+/cdefs.h
 /cloexec.c
 /cloexec.h
 /close.c
@@ -84,6 +85,7 @@
 /getopt_int.h
 /getprogname.c
 /getprogname.h
+/getrandom.c
 /gettext.h
 /gettime.c
 /gettimeofday.c
@@ -97,12 +99,14 @@
 /inttypes.in.h
 /issymlink.c
 /issymlink.h
+/libc-config.h
 /libgzip.a
 /limits.h
 /limits.in.h
 /lseek.c
 /lstat.c
 /malloc.c
+/malloc/
 /malloca.c
 /malloca.h
 /memeq.c
@@ -125,6 +129,8 @@
 /readlink.c
 /realloc.c
 /reallocarray.c
+/same-inode.c
+/same-inode.h
 /savedir.c
 /savedir.h
 /sig-handler.c
@@ -171,9 +177,12 @@
 /stripslash.c
 /strnul.c
 /sys
+/sys_random.in.h
 /sys_stat.in.h
 /sys_time.in.h
 /sys_types.in.h
+/tempname.c
+/tempname.h
 /time.c
 /time.h
 /time.in.h

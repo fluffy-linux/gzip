@@ -65,8 +65,10 @@ static char const license_msg[] =
 #include <dirname.h>
 #include <filename.h>
 #include <intprops.h>
+#include <same-inode.h>
 #include <stat-time.h>
 #include <stdopen.h>
+#include <tempname.h>
 #include <timespec.h>
 #include <xalloc.h>
 #include <yesno.h>
@@ -118,9 +120,10 @@ static char const license_msg[] =
 # define HAVE_WORKING_O_NOFOLLOW 0
 #endif
 
-/* Use openat+unlinkat only when they work, i.e., they conform to POSIX.1-2008
+/* Use *at functions only when they work, i.e., they conform to POSIX.1-2008
    or later.  It's not worth the porting hassle otherwise.  */
-#if HAVE_OPENAT && HAVE_UNLINKAT && !defined UNLINK_READONLY_BUG
+#if (HAVE_FSTATAT && HAVE_OPENAT && HAVE_RENAMEAT && HAVE_UNLINKAT \
+     && !defined UNLINK_READONLY_BUG)
 # define USE_ATFUNCS true
 #else
 # define USE_ATFUNCS false
@@ -135,6 +138,24 @@ gzip_openat (_GL_ATTRIBUTE_MAYBE_UNUSED int fd,
 }
 # undef openat
 # define openat gzip_openat
+
+static int
+gzip_fstatat (_GL_ATTRIBUTE_MAYBE_UNUSED int fd, char const *file,
+              struct stat *st, _GL_ATTRIBUTE_MAYBE_UNUSED int flags)
+{
+  return lstat (file, st);
+}
+# undef fstatat
+# define fstatat gzip_fstatat
+
+static int
+gzip_renameat (_GL_ATTRIBUTE_MAYBE_UNUSED int oldfd, char const *oldfile,
+               _GL_ATTRIBUTE_MAYBE_UNUSED int newfd, char const *newfile)
+{
+  return rename (oldfile, newfile);
+}
+# undef renameat
+# define renameat gzip_renameat
 
 static int
 gzip_unlinkat (_GL_ATTRIBUTE_MAYBE_UNUSED int fd, char const *file, int flags)
@@ -246,6 +267,7 @@ static off_t total_in;      /* input bytes for all files */
 static off_t total_out;     /* Output bytes for all files.  */
 char ifname[MAX_PATH_LEN]; /* input file name */
 char ofname[MAX_PATH_LEN]; /* output file name */
+static char tfname[MAX_PATH_LEN]; /* temp output file name; empty if none */
 static char dfname[MAX_PATH_LEN]; /* name of dir containing output file */
 static struct stat istat;         /* status for input file */
 int  ifd;                  /* input file descriptor */
@@ -341,7 +363,7 @@ static int  make_ofname (void);
 static void shorten_name (char *name);
 static int get_method (int in, bool first);
 static void do_list (int method);
-static int  check_ofname (int atfd);
+static int  check_ofname (void);
 static int copy_stat (struct stat *ifstat);
 static void install_signal_handlers (void);
 static void remove_output_file (bool);
@@ -1053,38 +1075,74 @@ treat_file (int parentfd, char *iname)
 
     if (!to_stdout)
       {
-        if (copy_stat (&istat) < 0)
+        if (copy_stat (&istat) < 0
+            || (synchronous && fsync (ofd) < 0 && errno != EINVAL))
           write_error ();
-
-        if (synchronous)
-          {
-            int sfd = parentfd < 0 ? syncdfd : parentfd;
-            if ((0 <= sfd && fdatasync (sfd) < 0
-                 && ((errno != EINVAL && errno != EBADF)
-                     || (fsync (sfd) < 0 && errno != EINVAL)))
-                || (fsync (ofd) < 0 && errno != EINVAL))
-              write_error ();
-          }
 
         sigset_t oldset;
         sigprocmask (SIG_BLOCK, &caught_signals, &oldset);
         int close_errno = close (ofd) < 0 ? errno : 0;
-        remove_ofname_fd = close_errno ? -2 : -1;
+        int rename_errno;
         int unlink_errno = ENOENT;
-        if (!close_errno && !keep)
+        int atfd = !USE_ATFUNCS ? -1 : parentfd < 0 ? dfd : parentfd;
+        if (close_errno)
+          remove_ofname_fd = -2;
+        else if (tfname[0]
+                 && ((renameat
+                      (atfd, atfd < 0 ? tfname : last_component (tfname),
+                       atfd, atfd < 0 ? ofname : last_component (ofname)))
+                     < 0))
           {
-            int atfd = !USE_ATFUNCS ? -1 : parentfd < 0 ? dfd : parentfd;
-            char *ifbase = atfd < 0 ? ifname : last_component (ifname);
-            if (unlinkat (atfd, ifbase, 0) < 0)
-              unlink_errno = errno;
+            rename_errno = errno;
+            remove_ofname_fd = -2;
+          }
+        else
+          {
+            rename_errno = 0;
+            remove_ofname_fd = -1;
+            if (!keep)
+              {
+                char *ifbase = atfd < 0 ? ifname : last_component (ifname);
+                struct stat st;
+                if (fstatat (atfd, ifbase, &st, AT_SYMLINK_NOFOLLOW) < 0)
+                  unlink_errno = errno;
+                else if (!S_ISREG (st.st_mode)
+                         || !psame_inode (&istat, &st)
+                         || istat.st_size != st.st_size
+                         || timespec_cmp (get_stat_ctime (&istat),
+                                          get_stat_ctime (&st))
+                         || timespec_cmp (get_stat_mtime (&istat),
+                                          get_stat_mtime (&st)))
+                  unlink_errno = -1;
+                else if (unlinkat (atfd, ifbase, 0) < 0)
+                  unlink_errno = errno;
+              }
           }
         sigprocmask (SIG_SETMASK, &oldset, NULL);
 
         if (close_errno)
           write_err (close_errno);
+        if (rename_errno)
+          write_err (rename_errno);
+        if (synchronous)
+          {
+            int sfd = parentfd < 0 ? syncdfd : parentfd;
+            if (0 <= sfd && fdatasync (sfd) < 0
+                && ((errno != EINVAL && errno != EBADF)
+                    || (fsync (sfd) < 0 && errno != EINVAL)))
+              write_error ();
+          }
         if (unlink_errno != ENOENT)
           WARN ((stderr, "%s: %s: %s\n", program_name, quotef (ifname),
-                 strerror (unlink_errno)));
+                 (0 <= unlink_errno
+                  ? strerror (unlink_errno)
+                  : (/* Although this might warn misleadingly if the
+                        file system is case-insensitive and names match
+                        ignoring case, it's not worth adding an fstat
+                        on tfname to disambiguate such an obscure case.  */
+                     tfname[0] && strequ (ifname, ofname))
+                  ? "output file replaced input file"
+                  : "input file changed while being read; not removed")));
       }
 
     /* Display statistics */
@@ -1110,6 +1168,27 @@ volatile_strcpy (char volatile *dst, char const volatile *src)
     continue;
 }
 
+struct newtempfile_args { int atfd, flags; };
+
+static int
+newtempfile (char *tmpl, void *args)
+{
+  volatile_strcpy (remove_ofname, tmpl);
+  struct newtempfile_args *a = args;
+  int atfd = a->atfd, flags = a->flags;
+
+  sigset_t oldset;
+  sigprocmask (SIG_BLOCK, &caught_signals, &oldset);
+  int fd = openat (atfd, tmpl, flags, S_IRUSR | S_IWUSR);
+  int openat_errno = errno;
+  if (0 <= fd)
+    remove_ofname_fd = fd;
+  sigprocmask (SIG_SETMASK, &oldset, NULL);
+
+  errno = openat_errno;
+  return fd;
+}
+
 /* ========================================================================
  * Create the output file. Return OK or ERROR.
  * Try several times if necessary to avoid truncating the z_suffix. For
@@ -1127,6 +1206,7 @@ create_outfile (int parentfd)
   int flags = (O_WRONLY | O_CREAT | O_EXCL
                | (ascii && decompress ? 0 : O_BINARY));
   char const *base = ofname;
+  tfname[0] = '\0';
 
   char const *ofbase = last_component (ofname);
   int atfd = atdir_set (parentfd, ofname, ofbase - ofname);
@@ -1171,16 +1251,34 @@ create_outfile (int parentfd)
 #endif
 
         case EEXIST:
-          if (check_ofname (atfd) != OK)
+          if (check_ofname () != OK)
             {
               close (ifd);
               return ERROR;
+            }
+          else
+            {
+              static char const temp_tmpl[] = ".gzip.XXXXXX";
+              ptrdiff_t dirlen = ofbase - ofname;
+              if (sizeof tfname - sizeof temp_tmpl < dirlen)
+                write_err (ENAMETOOLONG);
+              memcpy (tfname, ofname, dirlen);
+              memcpy (tfname + dirlen, temp_tmpl, sizeof temp_tmpl);
+
+              ofd = try_tempname (tfname + (atfd < 0 ? 0 : dirlen), 0,
+                                  (&(struct newtempfile_args)
+                                   {.atfd = atfd, .flags = flags}),
+                                  newtempfile);
+              if (ofd < 0)
+                write_err (errno);
             }
           break;
 
         default:
           write_err (open_errno);
         }
+      if (0 <= ofd)
+        break;
     }
 
   if (name_shortened && decompress)
@@ -1905,7 +2003,7 @@ shorten_name (char *name)
  * Return ERROR if the file must be skipped.
  */
 static int
-check_ofname (int atfd)
+check_ofname (void)
 {
     /* Ask permission to overwrite the existing file */
     if (!force) {
@@ -1922,10 +2020,6 @@ check_ofname (int atfd)
             if (exit_code == OK) exit_code = WARNING;
             return ERROR;
         }
-    }
-    if (unlinkat (atfd, atfd < 0 ? ofname : last_component (ofname), 0) < 0) {
-        progerror(ofname);
-        return ERROR;
     }
     return OK;
 }
@@ -1969,6 +2063,7 @@ static int
 copy_stat (struct stat *ifstat)
 {
     mode_t mode = ifstat->st_mode & S_IRWXUGO;
+    char const *outname = tfname[0] ? tfname : ofname;
     int r;
 
 #ifndef NO_UTIME
@@ -1982,7 +2077,7 @@ copy_stat (struct stat *ifstat)
     if (restoring)
       timespec[1] = time_stamp;
 
-    if (fdutimens (ofd, ofname, timespec) == 0)
+    if (fdutimens (ofd, outname, timespec) == 0)
       {
         if (restoring && 1 < verbose) {
           fprintf (stderr, "%s: timestamp restored\n", quotef (ofname));
@@ -2001,14 +2096,14 @@ copy_stat (struct stat *ifstat)
        Security depends on permissions not containing the setuid or
        setgid bits.  */
 
-    if (do_chown (ofd, ofname, -1, ifstat->st_gid) < 0
+    if (do_chown (ofd, outname, -1, ifstat->st_gid) < 0
         && is_write_errno (errno))
       return -1;
 
 #if HAVE_FCHMOD
     r = fchmod (ofd, mode);
 #else
-    r = chmod (ofname, mode);
+    r = chmod (outname, mode);
 #endif
     if (r != 0)
       {
@@ -2018,7 +2113,7 @@ copy_stat (struct stat *ifstat)
                strerror (errno)));
       }
 
-    r = do_chown (ofd, ofname, ifstat->st_uid, -1);
+    r = do_chown (ofd, outname, ifstat->st_uid, -1);
     return r < 0 && is_write_errno (errno) ? -1 : 0;
 }
 

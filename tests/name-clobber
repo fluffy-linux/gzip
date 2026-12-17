@@ -1,0 +1,60 @@
+#!/bin/sh
+# gzip must not clobber existing output files on error,
+# and gzip -dN must not remove the output when its name is in the input header.
+
+# Copyright 2026 Free Software Foundation, Inc.
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+. "${srcdir=.}/init.sh"; path_prepend_ ..
+
+fail=0
+
+# gzip -dfN when the stored original name equals the input file's name.
+# Previously, gzip unlinked the input/output file at the end, leaving
+# neither file behind.
+echo 'hello world' >exp || framework_failure_
+gzip -cn exp >raw.gz || framework_failure_
+{
+  dd bs=1 count=3 <raw.gz 2>/dev/null
+  flags=$(dd bs=1 skip=3 count=1 <raw.gz 2>/dev/null | od -An -tu1)
+  printf '\'$(printf %o $((flags | 8)))
+  dd ibs=1 skip=4 count=6 <raw.gz 2>/dev/null
+  printf 'a.gz\0'
+  dd ibs=1 skip=10 <raw.gz 2>/dev/null
+} >a.gz || framework_failure_
+
+returns_ 2 gzip -dfN a.gz 2>err || fail=1
+test -f a.gz || fail=1
+compare exp a.gz || fail=1
+grep 'output file replaced input file' err >/dev/null ||
+    fail=1
+
+# Existing output file must be preserved if decompression fails.
+# Previously, gzip unlinked the existing output file before
+# decompressing, destroying it on corrupt input.
+printf 'precious data\n' >keep || framework_failure_
+cp keep keep.exp || framework_failure_
+printf '\037\213\010\000\000\000\000\000\000\003corrupt' >keep.gz \
+  || framework_failure_
+
+returns_ 1 gzip -df keep.gz 2>/dev/null || fail=1
+compare keep.exp keep || fail=1
+
+# No temporary .gzip.* file must be left behind.
+for f in .gzip.*; do
+  test -f "$f" && fail=1
+done
+
+Exit $fail

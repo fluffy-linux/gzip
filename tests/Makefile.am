@@ -28,6 +28,7 @@ TESTS =					\
   lzw-lzh-abuse				\
   memcpy-abuse				\
   mixed					\
+  name-clobber				\
   null-suffix-clobber			\
   pipe-output				\
   reproducible				\

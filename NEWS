@@ -4,6 +4,13 @@ GNU gzip NEWS                                    -*- outline -*-
 
 ** Bug fixes
 
+  gzip no longer removes an existing output file before writing.
+  Instead, it outputs to a temporary file before atomically renaming
+  the temporary to the output file.  Although the new approach
+  temporarily consumes more space in the file system, it is safer
+  in the presence of I/O errors and signals.
+  [bug present since the beginning]
+
   A buffer overflow has been fixed when decompressing a .Z file
   after decompressing some other file.
   [bug present since the beginning]
@@ -25,6 +32,16 @@ GNU gzip NEWS                                    -*- outline -*-
   gzip no longer removes a completed output file if a signal arrives
   just after closing the file.
   [bug introduced in gzip 1.12]
+
+  gzip -dN no longer quietly removes both the input and the output
+  file if the input header contains the output file's name.
+  [bug present since the beginning]
+
+** Changes in behavior
+
+  If the input file changed while gzip read it, gzip now warns and
+  does not remove it, to avoid removing input data that may be
+  irreplaceable.
 
 ** Platforms no longer supported
 

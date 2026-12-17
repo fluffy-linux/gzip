@@ -312,8 +312,19 @@ AM_CONDITIONAL([ZDIFF_IS_TRANSFORMED],  [test "$ZDIFF_TRANSFORMED" != zdiff])
 AM_CONDITIONAL([ZGREP_IS_TRANSFORMED],  [test "$ZGREP_TRANSFORMED" != zgrep])
 
 AC_CHECK_HEADERS_ONCE([sys/sdt.h])
-AC_CHECK_FUNCS_ONCE([chown fchmod fchown fdopendir openat opendir unlinkat])
+AC_CHECK_FUNCS_ONCE(
+  [chown fchmod fchown fdopendir fstatat openat opendir renameat unlinkat])
 AC_TYPE_OFF_T
+
+AH_VERBATIM([mkdir],
+[/* Pacify GCC when compiling Gnulib's lib/tempname.c on MS-Windows,
+   as gzip never creates directories and avoids Gnulib's mkdir module.  */
+#if defined _WIN32 && !defined __CYGWIN__
+# include <stddef.h>
+# include <direct.h>
+# define mkdir(name, mode) (unreachable (), -1)
+#endif
+])
 
 AC_CONFIG_FILES([Makefile doc/Makefile lib/Makefile tests/Makefile])
 AC_OUTPUT
