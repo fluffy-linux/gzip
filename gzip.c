@@ -1033,8 +1033,12 @@ treat_file (int parentfd, char *iname)
         ofd = STDOUT_FILENO;
         /* Keep remove_ofname_fd negative.  */
     } else {
-        if (create_outfile (parentfd) != OK)
-          return;
+        int created = create_outfile (parentfd);
+        if (created != OK)
+          {
+            exit_code = created;
+            return;
+          }
 
         if (!decompress && save_orig_name && !verbose && !quiet) {
             fprintf(stderr, "%s: %s compressed to %s\n",
