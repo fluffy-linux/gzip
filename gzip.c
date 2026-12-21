@@ -948,9 +948,9 @@ treat_file (int parentfd, char *iname)
             return;
         }
 #endif
-        close (ifd);
         WARN ((stderr, "%s: %s is a directory -- ignored\n",
                program_name, quotef (ifname)));
+        close (ifd);
         return;
     }
 
@@ -1037,6 +1037,7 @@ treat_file (int parentfd, char *iname)
         if (created != OK)
           {
             exit_code = created;
+            close (ifd);
             return;
           }
 
@@ -1262,10 +1263,7 @@ create_outfile (int parentfd)
 
         case EEXIST:
           if (check_ofname () != OK)
-            {
-              close (ifd);
-              return ERROR;
-            }
+            return ERROR;
           else
             {
               static char const temp_tmpl[] = ".gzip.XXXXXX";
