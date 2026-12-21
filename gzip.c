@@ -1134,7 +1134,11 @@ treat_file (int parentfd, char *iname)
         if (close_errno)
           write_err (close_errno);
         if (rename_errno)
-          write_err (rename_errno);
+          {
+            remove_output_file (false);
+            progerrno (ofname, rename_errno);
+            return;
+          }
         if (synchronous)
           {
             int sfd = parentfd < 0 ? syncdfd : parentfd;
