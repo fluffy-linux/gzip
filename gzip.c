@@ -1365,31 +1365,32 @@ open_and_stat (int parentfd, char *name, int flags, struct stat *st)
   int fd;
   char const *base = name;
 
-  /* Refuse to follow symbolic links unless -c or -f.  */
-  if (!to_stdout && !force)
-    {
-      if (HAVE_WORKING_O_NOFOLLOW)
-        flags |= O_NOFOLLOW;
-      else
-        {
-#ifdef S_ISLNK
-          if (lstat (name, st) != 0)
-            return -1;
-          else if (S_ISLNK (st->st_mode))
-            {
-              errno = ELOOP;
-              return -1;
-            }
-#endif
-        }
-    }
-
   char const *namebase = last_component (name);
   int atfd = atdir_set (parentfd, name, namebase - name);
   if (0 <= atfd)
     base = namebase;
   else if (atfd == ATDIR_SET_ERROR)
     return -1;
+
+  /* Refuse to follow symbolic links unless -c or -f.  */
+  if (!to_stdout && !force)
+    {
+      /* Use O_NOFOLLOW if available, but double-check if O_NOFOLLOW
+         might be ignored.  Although this double-check is not perfect,
+         on platforms with possibly-ineffective O_NOFOLLOW nothing can
+         be perfect, and there's little point to triple-checking.  */
+      flags |= O_NOFOLLOW;
+      if (!HAVE_WORKING_O_NOFOLLOW)
+        {
+          if (fstatat (atfd, base, st, AT_SYMLINK_NOFOLLOW) < 0)
+            return -1;
+          else if (S_ISLNK (st->st_mode))
+            {
+              errno = ELOOP;
+              return -1;
+            }
+        }
+    }
 
   fd = openat (atfd, base, flags, 0);
   if (0 <= fd && fstat (fd, st) != 0)
