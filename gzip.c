@@ -463,11 +463,17 @@ version ()
 }
 
 static void
-progerror (char const *string)
+progerrno (char const *string, int err)
 {
     fprintf (stderr, "%s: %s: %s\n", program_name,
-             string ? quotef (string) : "standard input", strerror (errno));
+             string ? quotef (string) : "standard input", strerror (err));
     exit_code = ERROR;
+}
+
+static void
+progerror (char const *string)
+{
+  progerrno (string, errno);
 }
 
 /* ======================================================================== */
@@ -1495,8 +1501,7 @@ open_input_file (int parentfd, char *iname, struct stat *sbuf)
       dot[MAX_EXT_CHARS + 1 - z_len] = '\0';
 #endif
     strcat(ifname, z_suffix);
-    errno = z_suffix_errno;
-    progerror(ifname);
+    progerrno (ifname, z_suffix_errno);
     return -1;
 
  name_too_long:
