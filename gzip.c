@@ -1266,6 +1266,18 @@ create_outfile (int parentfd)
 #endif
 
         case EEXIST:
+          if (keep && decompress && !no_name)
+            {
+              struct stat st;
+              if (fstatat (atfd, ofbase, &st, AT_SYMLINK_NOFOLLOW) == 0
+                  && psame_inode (&istat, &st))
+                {
+                  fprintf (stderr,
+                           "%s: %s: not replacing input file with output\n",
+                           program_name, quotef (ofname));
+                  return ERROR;
+                }
+            }
           if (check_ofname () != OK)
             return ERROR;
           else
