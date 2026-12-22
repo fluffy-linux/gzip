@@ -45,6 +45,9 @@ GNU gzip NEWS                                    -*- outline -*-
   decompressing a later LZH file.
   [bug present since the beginning]
 
+  'gzip -S LONGSUFFIX' can no longer overflow an internal name buffer.
+  [bug present since the beginning]
+
 ** Changes in behavior
 
   If the input file changed while gzip read it, gzip now warns and
