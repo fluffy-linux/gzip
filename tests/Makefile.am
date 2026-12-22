@@ -25,6 +25,7 @@ TESTS =					\
   list					\
   lzh-lzh-ctable-abuse			\
   lzh-stale-window			\
+  lzw-clear-abuse			\
   lzw-concat-abuse			\
   lzw-lzh-abuse				\
   memcpy-abuse				\
