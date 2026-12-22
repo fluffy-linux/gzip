@@ -20,23 +20,40 @@
 
 . "${srcdir=.}/init.sh"; path_prepend_ ..
 
-# This first file fills the gzip-internal c_table.
+# Invalid inputs involving all-zero tables.
 hex_printf_ '\x1f\xa0\x00\x01\x51\x4c\x97\x77\xbe\xf8\x06\xee\x00\x00\x00\x00' \
   > a.lzh || framework_failure_
-
-# This file should decode to a single NUL byte.
-# Before the fix, it'd use a stale c_table value and decode to \x01.
 hex_printf_ '\x1f\xa0\x00\x01\x04\xc8\x00\x00\x00\x00' \
   > b.lzh || framework_failure_
+hex_printf_ '\x1f\xa0\x00\x01\x08\x02\x00\x20\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' \
+  > k2_file2.lzh || framework_failure_
+hex_printf_ '\x1f\xa0\x00\x01\x00\x00\x04\x20\x00\x00\x10\x08\x03\xea\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' \
+  > k3.lzh || framework_failure_
+
+# Valid single-symbol inputs (n == 0 table encoding).
+hex_printf_ '\x1f\xa0\x00\x01\x00\x00\x04\x10\x00\x00\x00' \
+  > ok1.lzh || framework_failure_
+hex_printf_ '\x1f\xa0\x00\x01\x00\x00\x04\x20\x00\x00\x00' \
+  > ok2.lzh || framework_failure_
 
 fail=0
 
-# Each file must decode the same, regardless of context.
-gzip -dc a.lzh > a || fail=1
-gzip -dc b.lzh > b || fail=1
-gzip -dc a.lzh b.lzh > combined || fail=1
+for f in a.lzh b.lzh k2_file2.lzh k3.lzh; do
+  returns_ 1 gzip -dc "$f" >out 2>err || fail=1
+  grep -F 'Bad table' err >/dev/null || fail=1
+done
 
-cat a b > exp || framework_failure_
-compare exp combined || fail=1
+returns_ 1 gzip -dc a.lzh b.lzh >out 2>err || fail=1
+grep -F 'Bad table' err >/dev/null || fail=1
+
+returns_ 1 gzip -dc ok1.lzh k2_file2.lzh >out 2>err || fail=1
+grep -F 'Bad table' err >/dev/null || fail=1
+
+gzip -dc ok1.lzh > ok1 2>ok1.err || fail=1
+gzip -dc ok2.lzh > ok2 2>ok2.err || fail=1
+gzip -dc ok1.lzh ok2.lzh > ok_combined 2>ok_combined.err || fail=1
+
+cat ok1 ok2 > ok_exp || framework_failure_
+compare ok_exp ok_combined || fail=1
 
 Exit $fail

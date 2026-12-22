@@ -51,6 +51,9 @@ GNU gzip NEWS                                    -*- outline -*-
   does not remove it, to avoid removing input data that may be
   irreplaceable.
 
+  gzip -d now rejects invalid LZH data with zero-width tables, instead
+  of silently generating output anyway, sometimes causing bugs.
+
 ** Platforms no longer supported
 
   Code has been removed that existed only for 16-bit MS-DOS platforms

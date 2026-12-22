@@ -151,10 +151,10 @@ make_table (int nchar, uch bitlen[], int tablebits, ush table[])
     }
 
     i = start[tablebits + 1] >> jutbits;
-    if (i != 0) {
-        k = 1 << tablebits;
-        while (i != k) table[i++] = 0;
-    }
+    if (!i)
+      gzip_error ("Bad table\n");
+    k = 1 << tablebits;
+    while (i != k) table[i++] = 0;
 
     avail = nchar;
     mask = (unsigned) 1 << (15 - tablebits);
@@ -312,13 +312,6 @@ huf_decode_start ()
        arrays, but nobody has had time to analyze this carefully.  */
     memzero (left, (2 * NC - 1) * sizeof *left);
     memzero (right, (2 * NC - 1) * sizeof *right);
-
-    /* Also needed in case C_TABLE is reused from a previous LZH
-       decompression.  If a member's code lengths are all zero,
-       make_table stores no symbol in C_TABLE and skips its own
-       clearing loop, so decode_c would use the previous member's
-       table.  */
-    memzero (c_table, 4096 * sizeof *c_table);
 
     init_getbits();  blocksize = 0;
 }
