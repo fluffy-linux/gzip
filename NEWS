@@ -41,6 +41,10 @@ GNU gzip NEWS                                    -*- outline -*-
   input header contains the input file's own name.
   [bug introduced in gzip 1.6]
 
+  gzip no longer possibly leaks data from an earlier input file when
+  decompressing a later LZH file.
+  [bug present since the beginning]
+
 ** Changes in behavior
 
   If the input file changed while gzip read it, gzip now warns and

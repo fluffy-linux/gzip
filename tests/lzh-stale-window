@@ -1,0 +1,60 @@
+#!/bin/sh
+# Test that LZH decompression rejects stale-window back-references from a
+# previous member instead of leaking earlier output.
+
+: ${srcdir=.}
+. "$srcdir/init.sh"
+
+awk_put='
+    function put(val, n, i) {
+      while (0 <= --n) {
+        bits[nbits++] = int(val / (2 ^ n)) % 2
+      }
+    }
+'
+awk_out='
+      for (i = 0; i < nbits; i += 8) {
+        b = 0
+        for (j = 0; j < 8; j++) b = 2 * b + bits[i + j]
+        printf "%c", b
+      }
+'
+
+make_lzh_fill_a()
+{
+  printf '\037\240' &&
+  awk "$awk_put"'
+    BEGIN {
+      put(8192, 16)
+      put(0, 5); put(0, 5)
+      put(0, 9); put(65, 9)
+      put(0, 4); put(0, 4)
+      put(0, 16)
+      '"$awk_out"'
+    }
+  '
+}
+
+make_lzh_match_8091()
+{
+  printf '\037\240' &&
+  awk "$awk_put"'
+    BEGIN {
+      put(2, 16)
+      put(0, 5); put(13, 5)
+      put(0, 9); put(300, 9)
+      put(0, 4); put(13, 4)
+      put(3995, 12)
+      put(3995, 12)
+      put(0, 16)
+      '"$awk_out"'
+    }
+  '
+}
+
+make_lzh_fill_a >in1 || framework_failure_
+make_lzh_match_8091 >in2 || framework_failure_
+returns_ 1 gzip -dc in1 in2 >out 2>err || fail=1
+grep 'invalid LZH data' err || fail=1
+
+Exit $fail

@@ -12,7 +12,7 @@
 
 /* decode.c */
 
-static unsigned  decode (unsigned count, uch buffer[]);
+static unsigned decode (uch[], bool);
 static void decode_start (void);
 
 /* huf.c */
@@ -328,24 +328,26 @@ huf_decode_start ()
 ***********************************************************/
 
 static int j;    /* remaining bytes to copy */
-static int done; /* set at end of input */
 
 static void
 decode_start ()
 {
     huf_decode_start();
     j = 0;
-    done = 0;
 }
 
 /* Decode the input and return the number of decoded bytes put in buffer
+   BUFFER which is of size at least DICSIZ.
+   If FRESH, this is the first use of BUFFER for the current file.
+   If the input data are invalid, report an error and exit gzip.
+   Return the number of decoded bytes, which is less than DICSIZ if and
+   only if end of input was reached.
  */
 static unsigned
-decode (unsigned count, uch buffer[])
+decode (uch buffer[], bool fresh)
     /* The calling function must keep the number of
        bytes to be processed.  This function decodes
-       either 'count' bytes or 'DICSIZ' bytes, whichever
-       is smaller, into the array 'buffer[]' of size
+       'DICSIZ' bytes into the array 'buffer[]' of size
        'DICSIZ' or more.
        Call decode_start() once for each new file
        before calling this function.
@@ -358,24 +360,26 @@ decode (unsigned count, uch buffer[])
     while (--j >= 0) {
         buffer[r] = buffer[i];
         i = (i + 1) & (DICSIZ - 1);
-        if (++r == count) return r;
+        if (++r == DICSIZ) return r;
     }
     for ( ; ; ) {
         c = decode_c();
         if (c == NC) {
-            done = 1;
             return r;
         }
         if (c <= UCHAR_MAX) {
             buffer[r] = c;
-            if (++r == count) return r;
+            if (++r == DICSIZ) return r;
         } else {
+            unsigned distance = decode_p ();
+            if (fresh && r <= distance)
+              gzip_error ("invalid LZH data");
+            i = (r - distance - 1) & (DICSIZ - 1);
             j = c - (UCHAR_MAX + 1 - THRESHOLD);
-            i = (r - decode_p() - 1) & (DICSIZ - 1);
             while (--j >= 0) {
                 buffer[r] = buffer[i];
                 i = (i + 1) & (DICSIZ - 1);
-                if (++r == count) return r;
+                if (++r == DICSIZ) return r;
             }
         }
     }
@@ -388,15 +392,16 @@ decode (unsigned count, uch buffer[])
 int
 unlzh (int in, int out)
 {
-    unsigned n;
     ifd = in;
     ofd = out;
 
     decode_start();
-    while (!done) {
-        n = decode (DICSIZ, window);
+    for (bool fresh = true; ; fresh = false)
+      {
+        unsigned n = decode (window, fresh);
         if (n > 0)
           write_buf (out, window, n);
-    }
-    return OK;
+        if (n != DICSIZ)
+          return OK;
+      }
 }
