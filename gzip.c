@@ -1518,6 +1518,8 @@ open_input_file (int parentfd, char *iname, struct stat *sbuf)
     if (MAX_EXT_CHARS < z_len + strlen (dot + 1))
       dot[MAX_EXT_CHARS + 1 - z_len] = '\0';
 #endif
+    if (sizeof ifname <= strlen (ifname) + z_len)
+      goto name_too_long;
     strcat(ifname, z_suffix);
     progerrno (ifname, z_suffix_errno);
     return -1;
