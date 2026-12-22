@@ -194,6 +194,11 @@ unlzw (int in, int out)
                 if (256 <= code)
                   corrupt_input (out, outpos);
                 outbuf[outpos++] = (char_type)(finchar = (int)(oldcode=code));
+                if (OUTBUFSIZ <= outpos)
+                  {
+                    write_buf (out, outbuf, outpos);
+                    outpos = 0;
+                  }
                 continue;
             }
             if (code == CLEAR && block_mode) {
