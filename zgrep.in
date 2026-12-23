@@ -55,6 +55,7 @@ files_with_matches=0
 files_without_matches=0
 no_filename=0
 with_filename=0
+patfd=
 pattmp=
 
 while test $# -ne 0; do
@@ -129,11 +130,12 @@ while test $# -ne 0; do
          eval "test ! -f$optarg";;
        esac
     then
-      if test -n "$pattmp"; then
-        eval "cat --$optarg" >>"$pattmp" || exit 2
+      if test -n "$patfd"; then
+        eval "cat --$optarg >&$patfd" || exit 2
         continue
       fi
       trap '
+        test -n "$patfd" && eval "exec $patfd>&-"
         test -n "$pattmp" && rm -f "$pattmp"
         (exit 2); exit 2
       ' HUP INT PIPE TERM 0
@@ -143,12 +145,22 @@ while test $# -ne 0; do
         *) TMPDIR=/tmp/;;
       esac
       if command -v mktemp >/dev/null 2>&1; then
-        pattmp=$(mktemp "${TMPDIR}zgrepXXXXXXXXX") || exit 2
+        umask=
+        pattmp=$(mktemp "${TMPDIR}zgrepXXXXXXXXX") || { pattmp=; exit 2; }
+        exec 6>"$pattmp" || exit 2
       else
+        umask=$(umask)
+        umask 77
+        set -C
         pattmp=${TMPDIR}zgrep$$
-        (umask 77; set -C; > "$pattmp") || { pattmp=; exit 2; }
+        exec 6>"$pattmp" || { pattmp=; exit 2; }
       fi
-      eval "cat --$optarg" >"$pattmp" || exit 2
+      patfd=6
+      if test -n "$umask"; then
+        umask $umask
+        set +C
+      fi
+      eval "cat --$optarg >&$patfd" || exit 2
       optarg=' "$pattmp"'
     fi
     have_pat=1;;
@@ -182,6 +194,11 @@ while test $# -ne 0; do
 done
 
 eval "set -- $operands "'${1+"$@"}'
+
+if test -n "$patfd"; then
+  eval "exec $patfd>&-"
+  patfd=
+fi
 
 if test $have_pat -eq 0; then
   case ${1?"missing pattern; try \`$0 --help' for help"} in
