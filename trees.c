@@ -101,13 +101,14 @@
 /* number of codes used to transfer the bit lengths */
 
 
-static int extra_lbits[LENGTH_CODES] /* extra bits for each length code */
+static int const extra_lbits[LENGTH_CODES] /* extra bits for each length code */
    = {0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0};
 
-static int extra_dbits[D_CODES]      /* extra bits for each distance code */
+static int const extra_dbits[D_CODES] /* extra bits for each distance code */
    = {0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13};
 
-static int extra_blbits[BL_CODES]    /* extra bits for each bit length code */
+/* Extra bits for each bit length code.  */
+static int const extra_blbits[BL_CODES]
    = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,3,7};
 
 #define STORED_BLOCK 0
@@ -199,27 +200,26 @@ static ct_data bl_tree[2*BL_CODES+1];
 typedef struct tree_desc {
     ct_data *dyn_tree;           /* the dynamic tree */
     ct_data *static_tree;        /* corresponding static tree or NULL */
-    int     *extra_bits;         /* extra bits for each code or NULL */
+    int const *extra_bits;	 /* extra bits for each code or NULL */
     int     extra_base;          /* base index for extra_bits */
     int     elems;               /* max number of elements in the tree */
     int     max_length;          /* max bit length for the codes */
-    int     max_code;            /* largest code with non zero frequency */
 } tree_desc;
 
-static tree_desc l_desc =
-{dyn_ltree, static_ltree, extra_lbits, LITERALS+1, L_CODES, MAX_BITS, 0};
+static tree_desc const l_desc =
+  {dyn_ltree, static_ltree, extra_lbits, LITERALS + 1, L_CODES,  MAX_BITS};
 
-static tree_desc d_desc =
-{dyn_dtree, static_dtree, extra_dbits, 0,          D_CODES, MAX_BITS, 0};
+static tree_desc const d_desc =
+  {dyn_dtree, static_dtree, extra_dbits, 0,            D_CODES,  MAX_BITS};
 
-static tree_desc bl_desc =
-{bl_tree,  (ct_data *)0, extra_blbits, 0,         BL_CODES, MAX_BL_BITS, 0};
+static tree_desc const bl_desc =
+  {bl_tree,  NULL,          extra_blbits, 0,           BL_CODES, MAX_BL_BITS};
 
 
 static ush bl_count[MAX_BITS+1];
 /* number of codes at each bit length for an optimal tree */
 
-static uch bl_order[BL_CODES]
+static uch const bl_order[BL_CODES]
    = {16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15};
 /* The lengths of the bit length codes are sent in order of decreasing
  * probability, to avoid transmitting the lengths for unused bit length codes.
@@ -289,18 +289,11 @@ extern long block_start;       /* window offset of current block */
 extern unsigned strstart;      /* window offset of current string */
 
 /* ===========================================================================
- * Local (static) routines in this file.
+ * Forward declarations to static routines in this file.
  */
 
 static void init_block (void);
-static void pqdownheap (ct_data *tree, int k);
-static void gen_bitlen (tree_desc *desc);
 static void gen_codes (ct_data *tree, int max_code);
-static void build_tree (tree_desc *desc);
-static void scan_tree (ct_data *tree, int max_code);
-static void send_tree (ct_data *tree, int max_code);
-static int  build_bl_tree  (void);
-static void send_all_trees (int lcodes, int dcodes, int blcodes);
 static void compress_block (ct_data *ltree, ct_data *dtree);
 static void set_file_type (void);
 
@@ -486,12 +479,11 @@ pqdownheap (ct_data *tree, int k)
  * DESC is the tree descriptor.
  */
 static void
-gen_bitlen (tree_desc *desc)
+gen_bitlen (tree_desc const *desc, int max_code)
 {
     ct_data *tree  = desc->dyn_tree;
-    int *extra     = desc->extra_bits;
+    int const *extra = desc->extra_bits;
     int base            = desc->extra_base;
-    int max_code        = desc->max_code;
     int max_length      = desc->max_length;
     ct_data *stree = desc->static_tree;
     int h;              /* heap index */
@@ -611,11 +603,12 @@ gen_codes (ct_data *tree, int max_code)
  * IN assertion: the field freq is set for all tree elements.
  * OUT assertions: the fields len and code are set to the optimal bit length
  *     and corresponding code. The length opt_len is updated; static_len is
- *     also updated if stree is not null. The field max_code is set.
+ *     also updated if stree is not null.
  * DESC is the tree descriptor.
+ * Return the largest code of non zero frequency.
  */
-static void
-build_tree (tree_desc *desc)
+static int
+build_tree (tree_desc const *desc)
 {
     ct_data *tree   = desc->dyn_tree;
     ct_data *stree  = desc->static_tree;
@@ -651,7 +644,6 @@ build_tree (tree_desc *desc)
         opt_len--; if (stree) static_len -= stree[new].Len;
         /* new is 0 or 1 so it does not have extra bits */
     }
-    desc->max_code = max_code;
 
     /* The elements heap[heap_len/2+1 .. heap_len] are leaves of the tree,
      * establish sub-heaps of increasing lengths:
@@ -689,10 +681,11 @@ build_tree (tree_desc *desc)
     /* At this point, the fields freq and dad are set. We can now
      * generate the bit lengths.
      */
-    gen_bitlen (desc);
+    gen_bitlen (desc, max_code);
 
     /* The field len is now set, we can generate the bit codes */
     gen_codes (tree, max_code);
+    return max_code;
 }
 
 /* ===========================================================================
@@ -798,13 +791,13 @@ send_tree (ct_data *tree, int max_code)
  * bl_order of the last bit length code to send.
  */
 static int
-build_bl_tree ()
+build_bl_tree (int l_max_code, int d_max_code)
 {
     int max_blindex;  /* index of last bit length code of non zero freq */
 
     /* Determine the bit length frequencies for literal and distance trees */
-    scan_tree (dyn_ltree, l_desc.max_code);
-    scan_tree (dyn_dtree, d_desc.max_code);
+    scan_tree (dyn_ltree, l_max_code);
+    scan_tree (dyn_dtree, d_max_code);
 
     /* Build the bit length tree: */
     build_tree (&bl_desc);
@@ -875,10 +868,10 @@ flush_block (char *buf, ulg stored_len, int pad, int eof)
     if (*file_type == (ush)UNKNOWN) set_file_type();
 
     /* Construct the literal and distance trees */
-    build_tree (&l_desc);
+    int l_max_code = build_tree (&l_desc);
     Tracev((stderr, "\nlit data: dyn %lu, stat %lu", opt_len, static_len));
 
-    build_tree (&d_desc);
+    int d_max_code = build_tree (&d_desc);
     Tracev((stderr, "\ndist data: dyn %lu, stat %lu", opt_len, static_len));
     /* At this point, opt_len and static_len are the total bit lengths of
      * the compressed block data, excluding the tree representations.
@@ -887,7 +880,7 @@ flush_block (char *buf, ulg stored_len, int pad, int eof)
     /* Build the bit length tree for the above two trees, and get the index
      * in bl_order of the last bit length code to send.
      */
-    max_blindex = build_bl_tree();
+    max_blindex = build_bl_tree (l_max_code, d_max_code);
 
     /* Determine the best encoding. Compute first the block length in bytes */
     opt_lenb = (opt_len+3+7)>>3;
@@ -945,7 +938,7 @@ flush_block (char *buf, ulg stored_len, int pad, int eof)
         compressed_len += 3 + static_len;
     } else {
         send_bits((DYN_TREES<<1)+eof, 3);
-        send_all_trees(l_desc.max_code+1, d_desc.max_code+1, max_blindex+1);
+        send_all_trees (l_max_code + 1, d_max_code + 1, max_blindex + 1);
         compress_block (dyn_ltree, dyn_dtree);
         compressed_len += 3 + opt_len;
     }

@@ -219,7 +219,7 @@ int nice_match;
 static int nice_match;
 #endif
 
-static config configuration_table[10] = {
+static config const configuration_table[10] = {
 /*      good lazy nice chain */
 /* 0 */ {0,    0,  0,    0},  /* store only */
 /* 1 */ {4,    4,  8,    4},  /* maximum speed, no lazy matches */

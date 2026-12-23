@@ -279,7 +279,7 @@ unsigned inptr;            /* index of next byte to be processed in inbuf */
 unsigned outcnt;           /* bytes in output buffer */
 int rsync = 0;             /* make rsyncable chunks */
 
-static int handled_sig[] =
+static int const handled_sig[] =
   {
     /* SIGINT must be first, as 'foreground' depends on it.  */
     SIGINT
