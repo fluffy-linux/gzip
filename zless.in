@@ -76,4 +76,20 @@ esac
 LESSOPEN="|$check_exit_status${use_input_pipe_on_stdin}'gzip' -cdfq -- %s"
 export LESSOPEN
 
+LESS_SHELL_COPTION=-
+export LESS_SHELL_COPTION
+
+case ,$LESSSECURE_ALLOW, in
+*lesso*) ;;
+*) LESSSECURE_ALLOW=$LESSSECURE_ALLOW,lessopen
+   export LESSSECURE_ALLOW;;
+esac
+
+case $LESSSECURE_DISALLOW in
+*lesso*)
+  LESSSECURE_DISALLOW=$(printf '%s\n' "$LESSSECURE_DISALLOW" |
+                          sed 's/lesso[pen]*//g')
+  export LESSSECURE_DISALLOW;;
+esac
+
 exec less $show_preproc_error "$@"

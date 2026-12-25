@@ -26,9 +26,10 @@ available is important to be worth providing it.
 The
 .B zless
 command
-does not work with compressed data that is piped to it via standard
-input; it requires that input files be specified as arguments.
-To read compressed data from a pipe, you can use
+does not work with compressed data if
+.B less
+has been compiled to be permanently in "secure" mode.
+To read compressed data on such platforms, you can use
 .RB ".\|.\|." "|gunzip|less"
 instead of
 .RB ".\|.\|." "|zless" .
