@@ -131,8 +131,10 @@ make_table (int nchar, uch bitlen[], int tablebits, ush table[])
     ush count[17], weight[17], start[18], *p;
     unsigned i, k, len, ch, jutbits, avail, nextcode, mask;
 
-    for (i = 1; i <= 16; i++) count[i] = 0;
+    for (i = 0; i <= 16; i++) count[i] = 0;
     for (i = 0; i < (unsigned)nchar; i++) count[bitlen[i]]++;
+    if (count[0] == nchar)
+      gzip_error ("Bad table\n");
 
     start[1] = 0;
     for (i = 1; i <= 16; i++)
@@ -150,9 +152,9 @@ make_table (int nchar, uch bitlen[], int tablebits, ush table[])
         i++;
     }
 
+    /* I is legitimately zero when codes of at most TABLEBITS bits
+       fill the table, just as START wraps around.  */
     i = start[tablebits + 1] >> jutbits;
-    if (!i)
-      gzip_error ("Bad table\n");
     k = 1 << tablebits;
     while (i != k) table[i++] = 0;
 

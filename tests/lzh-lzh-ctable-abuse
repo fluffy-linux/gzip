@@ -23,9 +23,12 @@
 : ${GREP=grep}
 unset GREP_OPTIONS
 
-# Invalid inputs involving all-zero tables.
+# A valid input whose two 1-bit codes fill c_table.  It decodes to \x01.
 hex_printf_ '\x1f\xa0\x00\x01\x51\x4c\x97\x77\xbe\xf8\x06\xee\x00\x00\x00\x00' \
   > a.lzh || framework_failure_
+hex_printf_ '\x01' > a_exp || framework_failure_
+
+# Invalid inputs involving all-zero tables.
 hex_printf_ '\x1f\xa0\x00\x01\x04\xc8\x00\x00\x00\x00' \
   > b.lzh || framework_failure_
 hex_printf_ '\x1f\xa0\x00\x01\x08\x02\x00\x20\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' \
@@ -41,7 +44,10 @@ hex_printf_ '\x1f\xa0\x00\x01\x00\x00\x04\x20\x00\x00\x00' \
 
 fail=0
 
-for f in a.lzh b.lzh k2_file2.lzh k3.lzh; do
+gzip -dc a.lzh > a || fail=1
+compare a_exp a || fail=1
+
+for f in b.lzh k2_file2.lzh k3.lzh; do
   returns_ 1 gzip -dc "$f" >out 2>err || fail=1
   $GREP -F 'Bad table' err >/dev/null || fail=1
 done
