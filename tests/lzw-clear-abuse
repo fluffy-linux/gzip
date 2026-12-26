@@ -97,6 +97,9 @@ awkprog='
   }
 '
 
+awk 'BEGIN {printf "%c", 0}' >in0 && test -s in0 ||
+  skip_ "awk can't output NUL"
+
 LC_ALL=C awk "$awkprog" > abuse.Z || framework_failure_
 
 LC_ALL=C awk '

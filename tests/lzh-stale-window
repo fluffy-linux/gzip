@@ -52,6 +52,9 @@ make_lzh_match_8091()
   '
 }
 
+awk 'BEGIN {printf "%c", 0}' >in0 && test -s in0 ||
+  skip_ "awk can't output NUL"
+
 make_lzh_fill_a >in1 || framework_failure_
 make_lzh_match_8091 >in2 || framework_failure_
 returns_ 1 gzip -dc in1 in2 >out 2>err || fail=1
