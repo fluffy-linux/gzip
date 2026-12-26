@@ -203,7 +203,7 @@ unlzw (int in, int out)
             }
             if (code == CLEAR && block_mode) {
                 memzero (tab_prefix, sizeof tab_prefix);
-                free_ent = FIRST - 1;
+                free_ent = FIRST;
                 posbits = ((posbits-1) +
                            ((n_bits<<3)-(posbits-1+(n_bits<<3))%(n_bits<<3)));
                 maxcode = MAXCODE(n_bits = INIT_BITS)-1;

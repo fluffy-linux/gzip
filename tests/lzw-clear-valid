@@ -1,0 +1,34 @@
+#!/bin/sh
+# Decompress a valid .Z file that contains a CLEAR code.
+
+# Copyright (C) 2026 Free Software Foundation, Inc.
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+. "${srcdir=.}/init.sh"; path_prepend_ ..
+
+# compress emits CLEAR only for inputs of 20 KB or more, so build a
+# minimal file by hand.  Its 9-bit codes are 'a', CLEAR, six padding
+# codes, then 'b', 'c', 257 (the first entry after CLEAR, "bc"), 'd'-'h'.
+# Before the fix, gzip -d would output "abcccdefgh" and exit 0.
+hex_printf_ '\x1f\x9d\x90\x61\x00\x02\x00\x00\x00\x00\x00\x00\x62\xc6\x04\x24\x53\xc6\xcc\x19\x34' \
+  > in.Z || framework_failure_
+printf abcbcdefgh > exp || framework_failure_
+
+fail=0
+
+gzip -dc in.Z > out || fail=1
+compare exp out || fail=1
+
+Exit $fail
