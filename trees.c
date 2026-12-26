@@ -538,6 +538,7 @@ gen_bitlen (tree_desc const *desc, int max_code)
     for (bits = max_length; bits != 0; bits--) {
         n = bl_count[bits];
         while (n != 0) {
+            Assert (heap_max < h, "heap underflow");
             m = heap[--h];
             if (m > max_code) continue;
             if (tree[m].Len != (unsigned) bits) {
@@ -548,6 +549,11 @@ gen_bitlen (tree_desc const *desc, int max_code)
             n--;
         }
     }
+
+    ulg kraft = 0;
+    for (int b = 1; b <= max_length; b++)
+      kraft = 2 * kraft + bl_count[b];
+    Assert (kraft <= 1UL << max_length, "bl_count overflow");
 }
 
 /* ===========================================================================
