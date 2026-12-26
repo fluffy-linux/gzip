@@ -216,7 +216,7 @@ unlzw (int in, int out)
 
             if (code >= free_ent) { /* Special case for KwKwK string. */
                 if (code > free_ent) {
-#ifdef DEBUG
+#if 1 < DEBUG
                     char_type *p;
 
                     posbits -= n_bits;

@@ -220,7 +220,7 @@ static int no_name = -1;     /* don't save or restore the original file name */
 static int no_time = -1;     /* don't save or restore the original file time */
 static int recursive = 0;    /* recurse through directories (-r) */
 static int list = 0;         /* list the file contents (-l) */
-#ifndef DEBUG
+#if DEBUG <= 1
 static
 #endif
        int verbose = 0;      /* be verbose (-v) */

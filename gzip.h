@@ -224,15 +224,20 @@ extern int save_orig_name; /* set if original name must be saved */
 
 /* Diagnostic functions */
 #ifdef DEBUG
+# define Assert(cond, msg) do { if (!(cond)) gzip_error (msg); } while (false)
+# if 1 < DEBUG
 extern int verbose;        /* be verbose (-v) */
-#  define Assert(cond,msg) {if (!(cond)) gzip_error (msg);}
-#  define Trace(x) fprintf x
-#  define Tracev(x) {if (verbose) fprintf x ;}
-#  define Tracevv(x) {if (verbose>1) fprintf x ;}
-#  define Tracec(c,x) {if (verbose && (c)) fprintf x ;}
-#  define Tracecv(c,x) {if (verbose>1 && (c)) fprintf x ;}
-#else
-#  define Assert(cond,msg)
+#  define Trace(x) do { fprintf x; } while (false)
+#  define Tracev(x) do { if (verbose) fprintf x; } while (false)
+#  define Tracevv(x) do { if (verbose > 1) fprintf x; } while (false)
+#  define Tracec(c, x) do { if (verbose && (c)) fprintf x; } while (false)
+#  define Tracecv(c, x) do { if (verbose > 1 && (c)) fprintf x; } while (false)
+# endif
+#endif
+#ifndef Assert
+#  define Assert(cond, msg)
+#endif
+#ifndef Trace
 #  define Trace(x)
 #  define Tracev(x)
 #  define Tracevv(x)

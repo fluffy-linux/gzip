@@ -249,7 +249,7 @@ static off_t deflate_fast (void);
       void match_init (void); /* asm code initialization */
 #endif
 
-#ifdef DEBUG
+#if 1 < DEBUG
 static void check_match (IPos start, IPos match, int length);
 #endif
 
@@ -469,7 +469,7 @@ longest_match(IPos cur_match)
 }
 #endif /* ASMV */
 
-#ifdef DEBUG
+#if 1 < DEBUG
 /* ===========================================================================
  * Check that the match at match_start is indeed a match.
  */

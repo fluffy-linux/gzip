@@ -294,11 +294,11 @@ static void compress_block (ct_data *ltree, ct_data *dtree);
 static void set_file_type (void);
 
 
-#ifndef DEBUG
+#if DEBUG <= 1
 #  define send_code(c, tree) send_bits(tree[c].Code, tree[c].Len)
    /* Send a code of the given tree. c and tree must not have side effects */
 
-#else /* DEBUG */
+#else
 #  define send_code(c, tree) \
      { if (verbose > 1) fprintf (stderr, "\ncd %3u ", (c) + 0u); \
        send_bits(tree[c].Code, tree[c].Len); }

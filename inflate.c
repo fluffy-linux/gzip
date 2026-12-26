@@ -310,7 +310,7 @@ int *m                  /* maximum lookup bits, returns actual */
   memzero(c, sizeof(c));
   p = b;  i = n;
   do {
-#ifdef DEBUG
+#if 1 < DEBUG
     if (1 < verbose && *p)
       {
         if (' ' <= n - i && n - i <= '~')
