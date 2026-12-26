@@ -2,8 +2,7 @@
 # Test that LZH decompression rejects stale-window back-references from a
 # previous member instead of leaking earlier output.
 
-: ${srcdir=.}
-. "$srcdir/init.sh"
+. "${srcdir=.}/init.sh"; path_prepend_ ..
 
 : ${GREP=grep}
 unset GREP_OPTIONS
