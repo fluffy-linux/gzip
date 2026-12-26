@@ -279,6 +279,9 @@ extern int  ct_tally    (int dist, int lc);
 extern off_t flush_block (char *buf, ulg stored_len, int pad, int eof);
 
         /* in bits.c */
+#ifdef DEBUG
+extern off_t bits_sent;
+#endif
 #ifdef IBM_Z_DFLTCC
 extern unsigned short bi_buf;
 extern int bi_valid;

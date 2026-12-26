@@ -281,10 +281,6 @@ static off_t input_len;      /* total byte length of input file */
 static ush *file_type;        /* pointer to UNKNOWN, BINARY or ASCII */
 static int *file_method;      /* pointer to DEFLATE or STORE */
 
-#ifdef DEBUG
-extern off_t bits_sent;  /* bit length of the compressed data */
-#endif
-
 extern long block_start;       /* window offset of current block */
 extern unsigned strstart;      /* window offset of current string */
 
