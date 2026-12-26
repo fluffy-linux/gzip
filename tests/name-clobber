@@ -19,6 +19,9 @@
 
 . "${srcdir=.}/init.sh"; path_prepend_ ..
 
+: ${GREP=grep}
+unset GREP_OPTIONS
+
 fail=0
 
 # gzip -dfN when the stored original name equals the input file's name.
@@ -38,7 +41,7 @@ gzip -cn exp >raw.gz || framework_failure_
 returns_ 2 gzip -dfN a.gz 2>err || fail=1
 test -f a.gz || fail=1
 compare exp a.gz || fail=1
-grep 'output file replaced input file' err >/dev/null ||
+$GREP 'output file replaced input file' err >/dev/null ||
     fail=1
 
 # Existing output file must be preserved if decompression fails.

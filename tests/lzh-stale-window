@@ -5,6 +5,9 @@
 : ${srcdir=.}
 . "$srcdir/init.sh"
 
+: ${GREP=grep}
+unset GREP_OPTIONS
+
 awk_put='
     function put(val, n, i) {
       while (0 <= --n) {
@@ -58,6 +61,6 @@ awk 'BEGIN {printf "%c", 0}' >in0 && test -s in0 ||
 make_lzh_fill_a >in1 || framework_failure_
 make_lzh_match_8091 >in2 || framework_failure_
 returns_ 1 gzip -dc in1 in2 >out 2>err || fail=1
-grep 'invalid LZH data' err || fail=1
+$GREP -F 'invalid LZH data' err || fail=1
 
 Exit $fail
