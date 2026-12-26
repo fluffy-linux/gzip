@@ -947,7 +947,7 @@ flush_block (char *buf, ulg stored_len, int pad, int eof)
         compressed_len += 7;  /* align on byte boundary */
     } else if (pad && (compressed_len % 8) != 0) {
         send_bits((STORED_BLOCK<<1)+eof, 3);  /* send block type */
-        compressed_len = (compressed_len + 3 + 7) & ~7L;
+        compressed_len = (compressed_len + 3 + 7 + (4 << 3)) & ~7L;
         copy_block(buf, 0, 1); /* with header */
     }
 
