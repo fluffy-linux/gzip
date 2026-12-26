@@ -134,9 +134,9 @@ case $file2 in
                         gzip_status=$(
                           exec 4>&1
                           ('gzip' -cdfq -- "$file1" 4>&-; echo $? >&4) 3>&- |
-                              (('gzip' -cdfq -- "$file2" 4>&-
-                                echo $? >&4) 3>&- 5<&- </dev/null |
-                               eval "$cmp" /dev/fd/5 - >&3) 5<&0
+                              ( ('gzip' -cdfq -- "$file2" 4>&-
+                                 echo $? >&4) 3>&- 5<&- </dev/null |
+                                eval "$cmp" /dev/fd/5 - >&3) 5<&0
                         )
                         cmp_status=$?
                         case $gzip_status in
