@@ -346,6 +346,15 @@ static const struct option longopts[] =
     { NULL, 0, NULL, 0 }
 };
 
+/* A directory's file descriptor, dev+ino identity, and parent.  */
+struct dir
+{
+  int fd;
+  dev_t st_dev;
+  ino_t st_ino;
+  struct dir const *parent;
+};
+
 /* local functions */
 
 _Noreturn static void try_help (void);
@@ -354,7 +363,7 @@ static void license (void);
 static void version (void);
 static int input_eof (void);
 static void treat_stdin (void);
-static void treat_file (int parentfd, char *iname);
+static void treat_file (struct dir const *, char *);
 static int create_outfile (int parentfd);
 static char *get_suffix (char *name);
 static int  open_input_file (int parentfd, char *iname, struct stat *sbuf);
@@ -374,7 +383,7 @@ static void finish_out (void);
 static int (*work) (int infile, int outfile) = zip; /* function to call */
 
 #if ! NO_DIR
-static void treat_dir (int fd, char *dir);
+static void treat_dir (struct dir const *, int fd, char *);
 #endif
 
 #define strequ(s1, s2) (strcmp((s1),(s2)) == 0)
@@ -682,7 +691,7 @@ int main (int argc, char **argv)
             SET_BINARY_MODE (STDOUT_FILENO);
         }
         while (optind < argc) {
-          treat_file(-1, argv[optind++]);
+          treat_file(NULL, argv[optind++]);
         }
     } else {  /* Standard input */
         treat_stdin();
@@ -924,7 +933,7 @@ atdir_set (int parentfd, char const *dir, ptrdiff_t dirlen)
  * Compress or decompress the given file
  */
 static void
-treat_file (int parentfd, char *iname)
+treat_file (struct dir const *parent, char *iname)
 {
     /* Accept "-" as synonym for stdin */
     if (strequ(iname, "-")) {
@@ -935,6 +944,7 @@ treat_file (int parentfd, char *iname)
     }
 
     /* Check if the input file is present, set ifname and istat: */
+    int parentfd = parent ? parent->fd : -1;
     ifd = open_input_file (parentfd, iname, &istat);
     if (ifd < 0)
       return;
@@ -943,7 +953,7 @@ treat_file (int parentfd, char *iname)
     if (S_ISDIR(istat.st_mode)) {
 #if ! NO_DIR
         if (recursive) {
-            treat_dir (ifd, iname);
+            treat_dir (parent, ifd, iname);
             /* Warning: ifname is now garbage */
             return;
         }
@@ -2149,7 +2159,7 @@ copy_stat (struct stat *ifstat)
  * Recurse through the given directory.
  */
 static void
-treat_dir (int fd, char *dir)
+treat_dir (struct dir const *parent, int fd, char *dir)
 {
     DIR      *dirp;
     char     nbuf[MAX_PATH_LEN];
@@ -2157,11 +2167,22 @@ treat_dir (int fd, char *dir)
     char const *entry;
     size_t entrylen;
 
+    struct dir const *d;
+    for (d = parent; d && !PSAME_INODE (d, &istat); d = d->parent)
+      continue;
+    if (d)
+      {
+        errno = ELOOP;
+        dirp = NULL;
+      }
+    else
+      {
 # if HAVE_FDOPENDIR
-    dirp = fdopendir (fd);
+        dirp = fdopendir (fd);
 # else
-    dirp = opendir (dir);
+        dirp = opendir (dir);
 # endif
+      }
 
     if (dirp == NULL) {
         progerror(dir);
@@ -2175,6 +2196,12 @@ treat_dir (int fd, char *dir)
       progerror (dir);
     else
      {
+      struct dir child;
+      child.fd = fd;
+      child.st_dev = istat.st_dev;
+      memcpy (&child.st_ino, &istat.st_ino, sizeof child.st_ino);
+      child.parent = parent;
+
       for (entry = entries; *entry; entry += entrylen + 1) {
         size_t len = strlen (dir);
         entrylen = strlen (entry);
@@ -2185,7 +2212,7 @@ treat_dir (int fd, char *dir)
             if (*last_component (nbuf) && !ISSLASH (nbuf[len - 1]))
               nbuf[len++] = '/';
             strcpy (nbuf + len, entry);
-            treat_file (fd, nbuf);
+            treat_file (&child, nbuf);
         } else {
             fprintf(stderr,"%s: %s/%s: pathname too long\n",
                     program_name, quotef_n (0, dir), quotef_n (1, entry));

@@ -45,6 +45,9 @@ GNU gzip NEWS                                    -*- outline -*-
   decompressing a later LZH file.
   [bug present since the beginning]
 
+  gzip -r no longer infloops due to symbolic links or bind mounts.
+  [bug present since the beginning]
+
   'gzip -S LONGSUFFIX' can no longer overflow an internal name buffer.
   [bug present since the beginning]
 
