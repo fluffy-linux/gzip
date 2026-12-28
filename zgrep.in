@@ -110,7 +110,7 @@ while test $# -ne 0; do
   esac
 
   case $option in
-  (-[drRzZ] | --di* | --exc* | --inc* | --rec* | --nu*)
+  (-[drRzZ] | --der* | --di* | --exc* | --inc* | --rec* | --nu*)
     printf >&2 '%s: option not supported\n' "$0"
     exit 2;;
   (-e* | --reg*)
