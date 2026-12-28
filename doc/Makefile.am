@@ -45,7 +45,7 @@ $(srcdir)/stamp-vti: $(srcdir)/gzip.texi $(top_srcdir)/configure
 	$(AM_V_at)if cmp -s vti.tmp $(srcdir)/version.texi; then \
 	  rm vti.tmp; \
 	else \
-	  cp vti.tmp $@.tmp &&
+	  cp vti.tmp $@.tmp && \
 	  mv $@.tmp $(srcdir)/version.texi; \
 	fi
 	$(AM_V_at)cp $(srcdir)/version.texi $@.tmp
