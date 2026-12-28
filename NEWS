@@ -52,6 +52,9 @@ GNU gzip NEWS                                    -*- outline -*-
   differently with Solaris 11 /bin/sh as POSIX allows.
   [bug introduced in gzip-1.12]
 
+  zgrep no longer accepts (and mishandles) --dereference-recursive.
+  [bug introduced when combining grep 2.12+ with gzip 1.2+]
+
 ** Changes in behavior
 
   If the input file changed while gzip read it, gzip now warns and
